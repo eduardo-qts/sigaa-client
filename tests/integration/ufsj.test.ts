@@ -1,5 +1,5 @@
 /**
- * Testes de integração contra o SIGAA real da UFSJ. Somente leitura.
+ * Testes de integração contra o SIGAA e o Campus Virtual reais da UFSJ. Somente leitura.
  *
  *   SIGAA_USERNAME=... SIGAA_PASSWORD=... pnpm test:integration
  *
@@ -10,17 +10,42 @@ import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AuthenticationError, SigaaClient, type Course } from '../../src/index.js';
+import {
+  AuthenticationError,
+  CampusVirtualClient,
+  SigaaClient,
+  type ActivityResult,
+  type Course
+} from '../../src/index.js';
 
 const { SIGAA_USERNAME: username, SIGAA_PASSWORD: password, SIGAA_BASE_URL: baseUrl } = process.env;
 const withLogin = username && password ? describe : describe.skip;
 const options = baseUrl ? { baseUrl } : {};
+
+/** Sem falhas e com datas ISO válidas: o formato das páginas/respostas não mudou. */
+function expectWellFormed({ activities, failures }: ActivityResult, source: string): void {
+  expect(failures).toEqual([]);
+  for (const activity of activities) {
+    expect(activity.source).toBe(source);
+    expect(activity.title).toMatch(/\S/);
+    for (const date of [activity.opensAt, activity.dueAt, activity.closesAt]) {
+      if (date !== undefined)
+        expect(date).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+    }
+  }
+}
 
 describe('UFSJ (público)', () => {
   it('rejeita credenciais inválidas com AuthenticationError', async () => {
     const client = new SigaaClient(options);
     await expect(
       client.login({ username: '00000000000', password: 'invalida' })
+    ).rejects.toBeInstanceOf(AuthenticationError);
+  });
+
+  it('Campus Virtual rejeita credenciais inválidas com AuthenticationError', async () => {
+    await expect(
+      new CampusVirtualClient().login({ username: '00000000000', password: 'invalida' })
     ).rejects.toBeInstanceOf(AuthenticationError);
   });
 
@@ -85,5 +110,20 @@ withLogin('UFSJ (autenticado, somente leitura)', () => {
       }
       return;
     }
+  });
+
+  it('lê as atividades do período atual (provas, tarefas, questionários, enquetes)', async () => {
+    expectWellFormed(await client.getActivities(), 'sigaa');
+  });
+});
+
+withLogin('Campus Virtual (autenticado, somente leitura)', () => {
+  const client = new CampusVirtualClient();
+
+  beforeAll(() => client.login({ username: username!, password: password! }));
+  afterAll(() => client.logout());
+
+  it('lê as atividades do semestre atual com as mesmas credenciais do SIGAA', async () => {
+    expectWellFormed(await client.getActivities(), 'campus-virtual');
   });
 });

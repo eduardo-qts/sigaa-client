@@ -1,5 +1,21 @@
 export { SigaaClient, DEFAULT_BASE_URL } from './client.js';
-export type { Credentials, GetCoursesOptions, SigaaClientOptions } from './client.js';
+export type {
+  Credentials,
+  GetActivitiesOptions,
+  GetCoursesOptions,
+  SigaaClientOptions
+} from './client.js';
+export { sortActivities } from './activities.js';
+export type {
+  Activity,
+  ActivityCourse,
+  ActivityFailure,
+  ActivityKind,
+  ActivityResult,
+  ActivitySource
+} from './activities.js';
+export { CampusVirtualClient, CAMPUS_VIRTUAL_URL } from './campus/client.js';
+export type { CampusVirtualClientOptions } from './campus/client.js';
 export { Course, CourseFile, NewsItem } from './course/course.js';
 export type {
   CourseDetails,

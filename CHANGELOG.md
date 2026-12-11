@@ -2,6 +2,26 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento semântico.
 
+## [Não publicado]
+
+### Adicionado
+
+- Atividades acadêmicas em um formato comum (`Activity`), prontas para alertas: tipo, título,
+  descrição em texto, disciplina, abertura, prazo, encerramento, situação do envio e um `id`
+  estável. Datas em ISO com o deslocamento de São Paulo (`2026-12-12T23:59:00-03:00`).
+- `client.getActivities({ period? })` e `course.getActivities()`: provas ("Avaliações"),
+  tarefas, questionários e enquetes da turma virtual do SIGAA. `client.getActivities` devolve
+  `{ activities, failures }`, ordenado por prazo; uma seção que falha não derruba as demais.
+- `CampusVirtualClient`: Campus Virtual (Moodle) da UFSJ com as credenciais do SIGAA, pela API
+  oficial do app Moodle. `login`, `logout` e `getActivities()` (tarefas, questionários,
+  enquetes e demais módulos com datas, com envio, prorrogação e data de corte). Escolhe o
+  semestre pela lista do portal (`period`) ou usa `baseUrl`, e completa a cadeia TLS
+  incompleta do servidor sem desligar a verificação.
+- `sortActivities`, `CAMPUS_VIRTUAL_URL` e os tipos `Activity`, `ActivityCourse`,
+  `ActivityFailure`, `ActivityKind`, `ActivityResult`, `ActivitySource`,
+  `CampusVirtualClientOptions` e `GetActivitiesOptions`.
+- `SessionExpiredError` aceita uma mensagem própria como segundo parâmetro.
+
 ## [1.0.0] - 2026-10-15
 
 ### Adicionado

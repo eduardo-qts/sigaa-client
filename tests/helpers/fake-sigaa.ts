@@ -4,6 +4,7 @@ import {
   attendanceBody,
   courseSection,
   coursesPage,
+  examsBody,
   filesBody,
   gradesPage,
   lessonsBody,
@@ -14,8 +15,11 @@ import {
   newsDetailPage,
   noGradesPage,
   noSyllabusBody,
+  pollsBody,
   portalPage,
+  quizzesBody,
   syllabusBody,
+  tasksBody,
   teacherFormPage,
   teacherResultsPage,
   type CourseSpec
@@ -36,6 +40,8 @@ export interface FakeSigaaOptions {
   noSyllabus?: string[];
   /** Resposta de login: `student` (padrão) ou `other` (portal de outro perfil). */
   profile?: 'student' | 'other';
+  /** Seções do menu que abrem uma página sem a listagem esperada (o SIGAA mudou). */
+  brokenSections?: string[];
 }
 
 /** Decodifica `application/x-www-form-urlencoded` em ISO-8859-1 (como o SIGAA). */
@@ -76,11 +82,13 @@ export function fakeSigaa(options: FakeSigaaOptions = {}) {
   };
 
   const menuLabelOf = (body: URLSearchParams): string | undefined => {
-    const key = [...body.keys()].find((k) => /^formMenu:k\d$/.test(k));
+    const key = [...body.keys()].find((k) => /^formMenu:k\d+$/.test(k));
     return Object.entries(MENU_KEYS).find(([, v]) => `formMenu:${v}` === key)?.[0];
   };
 
   const sectionBody = (label: string, code: string): string => {
+    if (options.brokenSections?.includes(label)) return '<p>Página inesperada</p>';
+    const filled = code === 'AAA0001';
     switch (label) {
       case 'Principal':
         return lessonsBody();
@@ -98,6 +106,66 @@ export function fakeSigaa(options: FakeSigaaOptions = {}) {
         );
       case 'Plano de Curso':
         return options.noSyllabus?.includes(code) ? noSyllabusBody() : syllabusBody();
+      case 'Avaliações':
+        return examsBody(
+          filled
+            ? [
+                { date: '20/10/2026', time: '19:00 às 20:40', title: 'Prova 1', id: '501' },
+                { date: '25/11/2026', time: '21h', title: 'Prova 2', id: '502' }
+              ]
+            : []
+        );
+      case 'Tarefas':
+        return tasksBody(
+          filled
+            ? [
+                {
+                  title: 'Lista 1',
+                  period: 'de 01/10/2026 às 00h00 a 15/10/2026 às 23h59',
+                  description: '<p>Resolver os exercícios.</p>',
+                  id: '601',
+                  canSend: false,
+                  sent: true,
+                  attachment: true
+                },
+                {
+                  title: 'Relatório',
+                  period: 'de 01/11/2026 às 08h00 a 30/11/2026 às 18h00',
+                  description: 'Relatório do laboratório.',
+                  id: '602',
+                  canSend: true,
+                  sent: false
+                }
+              ]
+            : []
+        );
+      case 'Questionários':
+        return quizzesBody(
+          filled
+            ? [
+                {
+                  title: 'Questionário 1',
+                  start: '05/10/2026 08:00',
+                  end: '06/10/2026 23:59',
+                  id: '701'
+                }
+              ]
+            : []
+        );
+      case 'Enquetes':
+        return pollsBody(
+          filled
+            ? [
+                {
+                  question: 'Melhor dia para a prova?',
+                  author: '12345678900',
+                  createdAt: '01/09/2026',
+                  deadline: '05/09/2026 23:59',
+                  id: '801'
+                }
+              ]
+            : []
+        );
       default:
         return '';
     }

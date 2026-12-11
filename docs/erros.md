@@ -22,12 +22,12 @@ Error
 | --------------------- | ------------------------------------------------------------- | ------------------------------------- |
 | `INVALID_CREDENTIALS` | Usuário/senha recusados (ou vazios)                           | Confira; não repita em loop           |
 | `NOT_AUTHENTICATED`   | Recurso autenticado chamado sem login                         | Chame `login` antes                   |
-| `SESSION_EXPIRED`     | SIGAA encerrou a sessão                                       | Novo `SigaaClient` e novo login       |
+| `SESSION_EXPIRED`     | SIGAA encerrou a sessão, ou o token do Campus Virtual expirou | Faça login de novo                    |
 | `NETWORK`             | DNS, conexão, TLS, 5xx persistente, redirecionamento inseguro | Tente depois, com intervalo           |
 | `TIMEOUT`             | Passou de `timeoutMs`                                         | Aumente o limite ou tente depois      |
 | `UNEXPECTED_PAGE`     | HTML sem a estrutura esperada (o SIGAA pode ter mudado)       | Abra uma issue com o recurso e a data |
 | `NOT_FOUND`           | Turma/notícia/arquivo não está mais na listagem, ou HTTP 404  | Liste de novo                         |
-| `ACCESS_DENIED`       | HTTP 403                                                      | A conta não tem acesso ao recurso     |
+| `ACCESS_DENIED`       | HTTP 403, ou o Moodle negou acesso (curso, atividade, login)  | A conta não tem acesso ao recurso     |
 | `UNSUPPORTED`         | Perfil que não abre no portal do discente                     | Não suportado                         |
 
 `ALREADY_AUTHENTICATED` existe em `SigaaErrorCode`, reservado, e hoje não é lançado.

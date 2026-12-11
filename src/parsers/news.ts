@@ -1,7 +1,7 @@
 import { UnexpectedPageError } from '../errors.js';
 import { parseJsfLink, type JsfLink } from '../jsf/form.js';
 import type { Page } from '../page.js';
-import { fold, parseBrIso, textOf } from '../util/text.js';
+import { fold, htmlToText, parseBrIso, textOf } from '../util/text.js';
 
 /** Notícia da turma, como aparece na listagem. */
 export interface NewsSummary {
@@ -64,20 +64,11 @@ export function parseNewsContent(page: Page): NewsContent {
       );
     return item ? textOf($(item).children('span').first()) : '';
   };
-  const clone = body.clone();
-  clone.find('br').replaceWith('\n');
-  clone.find('p, div, li').append('\n');
-  const text = clone
-    .text()
-    .replace(/[ \t\u00a0]+/g, ' ')
-    .replace(/ ?\n ?/g, '\n')
-    .replace(/\n{2,}/g, '\n')
-    .trim();
   const publishedAt = parseBrIso(field('Data'));
   return {
     title: field('Título'),
     ...(publishedAt ? { publishedAt } : {}),
-    text,
+    text: htmlToText(body),
     html: (body.html() ?? '').trim()
   };
 }

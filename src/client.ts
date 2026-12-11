@@ -1,6 +1,7 @@
+import type { ActivityResult } from './activities.js';
 import { login, logout, STUDENT_PORTAL_PATH } from './auth.js';
 import { Course } from './course/course.js';
-import { loadDetails, type DetailedCourses } from './course/details.js';
+import { loadActivities, loadDetails, type DetailedCourses } from './course/details.js';
 import { CourseNavigator } from './course/navigator.js';
 import { AuthenticationError, UnexpectedPageError } from './errors.js';
 import { CookieJar } from './http/cookie-jar.js';
@@ -32,6 +33,11 @@ export interface SigaaClientOptions {
 export interface Credentials {
   username: string;
   password: string;
+}
+
+export interface GetActivitiesOptions {
+  /** Como em {@link GetCoursesOptions.period}: omitido = período mais recente; `'all'` = todos. */
+  period?: string;
 }
 
 export interface GetCoursesOptions {
@@ -131,5 +137,14 @@ export class SigaaClient {
       .filter((row) => period === 'all' || row.info.period === wanted)
       .map((row) => new Course(row.info, this.session, this.navigator));
     return withDetails ? loadDetails(courses) : courses;
+  }
+
+  /**
+   * Provas, tarefas, questionários e enquetes das turmas (padrão: período mais recente),
+   * padronizados e ordenados por prazo. Uma seção que falha vira `failures`; sessão expirada lança.
+   * Faz quatro requisições por turma.
+   */
+  async getActivities({ period }: GetActivitiesOptions = {}): Promise<ActivityResult> {
+    return loadActivities(await this.getCourses(period === undefined ? {} : { period }));
   }
 }

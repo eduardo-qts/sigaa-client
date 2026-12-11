@@ -6,7 +6,7 @@
 
 # sigaa-client
 
-**Cliente TypeScript para o SIGAA da UFSJ: perfil, turmas, notas, frequência, materiais e mais.**
+**Cliente TypeScript para o SIGAA e o Campus Virtual da UFSJ: perfil, turmas, notas, frequência, materiais, atividades e prazos.**
 
 [![CI](https://github.com/eduardo-qts/sigaa-client/actions/workflows/ci.yml/badge.svg)](https://github.com/eduardo-qts/sigaa-client/actions/workflows/ci.yml)
 [![Security](https://github.com/eduardo-qts/sigaa-client/actions/workflows/security.yml/badge.svg)](https://github.com/eduardo-qts/sigaa-client/actions/workflows/security.yml)
@@ -28,6 +28,7 @@
 ## Por que usar
 
 - **Feita para a UFSJ**: `new SigaaClient()` já aponta para `sig.ufsj.edu.br`, sem configuração.
+- **Prazos em um só formato**: provas, tarefas, questionários e enquetes do SIGAA e do Campus Virtual (Moodle), com as mesmas credenciais, prontos para alertas.
 - **Leve e moderna**: Node 20+, `fetch` nativo, ESM e CJS, tipos TypeScript estritos e **uma única dependência de produção** (`cheerio`).
 - **Robusta**: navegação serializada por sessão (o SIGAA guarda a "turma atual" no servidor), retentativas apenas em GET, timeouts, erros tipados e detecção de sessão expirada.
 - **Segura**: cookies restritos ao domínio, downloads com nome de arquivo sanitizado, CPF de colegas descartado, auditoria contínua do pipeline.
@@ -113,6 +114,38 @@ Mais exemplos executáveis em [`examples/`](examples): `pnpm exec tsx examples/b
 | Participantes             | `course.getMembers()`                                      |
 | Plano de curso            | `course.getSyllabus()`                                     |
 | Busca pública de docentes | `client.teachers.search({ name })`                         |
+| Atividades e prazos       | `client.getActivities()` · `course.getActivities()`        |
+| Campus Virtual (Moodle)   | `new CampusVirtualClient()` · `campus.getActivities()`     |
+
+## Atividades e alertas
+
+Provas, tarefas, questionários e enquetes das duas fontes chegam no mesmo formato, com datas
+ISO com fuso (`2026-12-12T23:59:00-03:00`), descrição em texto e situação do envio:
+
+```ts
+import { CampusVirtualClient, SigaaClient, sortActivities } from 'sigaa-client';
+
+const credentials = {
+  username: process.env.SIGAA_USERNAME!,
+  password: process.env.SIGAA_PASSWORD!
+};
+const sigaa = new SigaaClient();
+const campus = new CampusVirtualClient(); // mesmas credenciais do SIGAA
+
+await Promise.all([sigaa.login(credentials), campus.login(credentials)]);
+const results = await Promise.all([sigaa.getActivities(), campus.getActivities()]);
+await Promise.all([sigaa.logout(), campus.logout()]);
+
+// Prazos futuros ainda não entregues, do mais próximo ao mais distante.
+for (const activity of sortActivities(results.flatMap((r) => r.activities))) {
+  const due = Date.parse(activity.dueAt ?? '');
+  if (due > Date.now() && activity.submitted !== true) {
+    console.log(activity.dueAt, activity.course.name, activity.title);
+  }
+}
+```
+
+Formato completo, significado de cada data e tratamento de falhas: [docs/atividades.md](docs/atividades.md).
 
 ## Erros
 
@@ -136,7 +169,7 @@ Veja [Tratamento de erros](docs/erros.md).
 
 ## Estado de validação
 
-Validado em **integração real, somente leitura**, com uma conta de aluno de graduação (outubro/2026):
+Validado em **integração real, somente leitura**, com uma conta de aluno de graduação (outubro/2026; atividades e Campus Virtual em dezembro/2026):
 
 | Recurso                                                                | Estado           |
 | ---------------------------------------------------------------------- | ---------------- |
@@ -144,17 +177,20 @@ Validado em **integração real, somente leitura**, com uma conta de aluno de gr
 | Perfil, turmas (todos os períodos), frequência, notas, participantes   | ✅ validado      |
 | Notícias (com conteúdo), aulas, plano de curso, arquivos e download    | ✅ validado      |
 | Busca pública de docentes                                              | ✅ validado      |
+| Provas ("Avaliações"), tarefas e enquetes do SIGAA                     | ✅ validado      |
+| Campus Virtual: login, tarefas, questionários, enquetes e envios       | ✅ validado      |
+| Questionários do SIGAA (nenhum exemplo real disponível)                | ⚠️ não validado  |
 | Perfis que não abrem no portal do discente (docente, vínculo múltiplo) | ❌ não suportado |
-| Atividades, tarefas, questionários, fóruns, enquetes e troca de senha  | ❌ não suportado |
+| Fóruns, envio de tarefas e troca de senha                              | ❌ não suportado |
 
 Detalhes e particularidades do SIGAA da UFSJ: [docs/ufsj.md](docs/ufsj.md).
 
 ## Segurança
 
-- Credenciais e cookies **nunca** são registrados em logs nem aparecem em mensagens de erro.
+- Credenciais, cookies e o token do Campus Virtual **nunca** são registrados em logs nem aparecem em mensagens de erro.
 - Cookies ficam restritos ao domínio que os emitiu; redirecionamentos HTTPS→HTTP são bloqueados.
 - O nome de arquivo enviado pelo servidor é sanitizado: um download nunca escapa do diretório de destino.
-- O "usuário" (CPF) de colegas e docentes é descartado.
+- O "usuário" (CPF) de colegas e docentes é descartado (inclusive o de quem criou uma enquete).
 - Pipeline a cada alteração: `pnpm audit` (produção), **CodeQL**, **Gitleaks**, revisão de dependências, **OpenSSF Scorecard** e Dependabot. Pacotes publicados com **provenance**.
 - Para reportar uma vulnerabilidade: [SECURITY.md](SECURITY.md).
 

@@ -1,7 +1,15 @@
+import { sortActivities, type Activity, type ActivityKind } from '../activities.js';
 import { NotFoundError, UnexpectedPageError } from '../errors.js';
 import { buildLinkRequest } from '../jsf/form.js';
 import type { StreamResponse } from '../http/http-client.js';
 import { parseAttendance, type AttendanceReport } from '../parsers/absences.js';
+import {
+  parseExams,
+  parsePolls,
+  parseQuizzes,
+  parseTasks,
+  type ActivityEntry
+} from '../parsers/activities.js';
 import { courseKey, type CourseInfo } from '../parsers/courses.js';
 import { parseFileList, type FileSummary } from '../parsers/files.js';
 import { parseGrades, type GradeReport } from '../parsers/grades.js';
@@ -25,6 +33,25 @@ interface CourseContext {
   navigator: CourseNavigator;
   info: CourseInfo;
 }
+
+/** Seções do grupo "Atividades" da turma virtual e seus parsers. */
+export const ACTIVITY_SECTIONS = {
+  [MENU.exams]: parseExams,
+  [MENU.tasks]: parseTasks,
+  [MENU.quizzes]: parseQuizzes,
+  [MENU.polls]: parsePolls
+} as const;
+
+export type ActivitySection = keyof typeof ACTIVITY_SECTIONS;
+
+/** `sourceType` das atividades do SIGAA. */
+const SIGAA_TYPES: Record<ActivityKind, string> = {
+  exam: 'avaliacao',
+  assignment: 'tarefa',
+  quiz: 'questionario',
+  poll: 'enquete',
+  other: 'outro'
+};
 
 /** Notícia da turma. */
 export class NewsItem {
@@ -176,6 +203,35 @@ export class Course {
   /** Plano de curso. */
   getSyllabus(): Promise<Syllabus> {
     return this.read(MENU.syllabus, parseSyllabus);
+  }
+
+  /** Provas ("Avaliações"), tarefas, questionários e enquetes da turma, padronizados e por prazo. */
+  async getActivities(): Promise<Activity[]> {
+    const sections = Object.keys(ACTIVITY_SECTIONS) as ActivitySection[];
+    const lists = await Promise.all(sections.map((section) => this.readActivities(section)));
+    return sortActivities(lists.flat());
+  }
+
+  /** @internal Lê uma seção do grupo "Atividades" (permite isolar falhas por seção). */
+  async readActivities(section: ActivitySection): Promise<Activity[]> {
+    const entries = await this.read(section, ACTIVITY_SECTIONS[section]);
+    return entries.map((entry) => this.toActivity(entry));
+  }
+
+  private toActivity({ sigaaId, kind, title, description, ...rest }: ActivityEntry): Activity {
+    const sourceType = SIGAA_TYPES[kind];
+    // Sem id do SIGAA (linha sem links), a chave vem do conteúdo, que não muda entre sessões.
+    const key = sigaaId ?? `${this.id}|${title}|${rest.dueAt ?? ''}`;
+    return {
+      source: 'sigaa',
+      id: `sigaa:${sourceType}:${key}`,
+      kind,
+      sourceType,
+      title,
+      description,
+      course: { id: this.id, code: this.code, name: this.name },
+      ...rest
+    };
   }
 
   private read<T>(section: (typeof MENU)[keyof typeof MENU], parse: (page: Page) => T): Promise<T> {

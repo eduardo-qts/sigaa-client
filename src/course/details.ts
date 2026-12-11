@@ -1,9 +1,5 @@
-import {
-  NotAuthenticatedError,
-  SessionExpiredError,
-  UnexpectedPageError,
-  type SigaaErrorCode
-} from '../errors.js';
+import { failureOf, sortActivities, type ActivityResult } from '../activities.js';
+import type { SigaaErrorCode } from '../errors.js';
 import type { AttendanceReport } from '../parsers/absences.js';
 import type { GradeReport } from '../parsers/grades.js';
 import type { Lesson } from '../parsers/lessons.js';
@@ -11,7 +7,7 @@ import type { MemberList } from '../parsers/members.js';
 import type { NewsSummary } from '../parsers/news.js';
 import type { FileSummary } from '../parsers/files.js';
 import type { Syllabus } from '../parsers/syllabus.js';
-import type { Course } from './course.js';
+import { ACTIVITY_SECTIONS, type ActivitySection, type Course } from './course.js';
 
 /** Tudo o que a turma virtual expõe; seções que falharam ficam ausentes (veja `failures`). */
 export interface CourseDetails {
@@ -74,23 +70,31 @@ export async function loadDetails(courses: Course[]): Promise<DetailedCourses> {
       try {
         Object.assign(details, { [section]: await load() });
       } catch (error) {
-        if (error instanceof SessionExpiredError || error instanceof NotAuthenticatedError) {
-          throw error;
-        }
-        const failure: DetailFailure = {
-          courseId: course.id,
-          section,
-          code: (error as { code?: SigaaErrorCode }).code ?? 'UNKNOWN',
-          message: error instanceof Error ? error.message : String(error)
-        };
-        if (error instanceof UnexpectedPageError) {
-          if (error.parser) failure.parser = error.parser;
-          if (error.structure) failure.structure = error.structure;
-        }
-        result.failures.push(failure);
+        result.failures.push({ courseId: course.id, section, ...failureOf(error) });
       }
     }
     result.courses.push({ course, details });
   }
+  return result;
+}
+
+/** Lê as atividades de cada turma, uma seção por vez; seção que falha vira `failure`. */
+export async function loadActivities(courses: Course[]): Promise<ActivityResult> {
+  const result: ActivityResult = { activities: [], failures: [] };
+  for (const course of courses) {
+    for (const section of Object.keys(ACTIVITY_SECTIONS) as ActivitySection[]) {
+      try {
+        result.activities.push(...(await course.readActivities(section)));
+      } catch (error) {
+        result.failures.push({
+          source: 'sigaa',
+          courseId: course.id,
+          section,
+          ...failureOf(error)
+        });
+      }
+    }
+  }
+  sortActivities(result.activities);
   return result;
 }

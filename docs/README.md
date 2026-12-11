@@ -8,6 +8,7 @@
 | [Primeiros passos](primeiros-passos.md) | Login, perfil, turmas e logout em poucos minutos         |
 | [Autenticação](autenticacao.md)         | Fluxo de login, sessão expirada, logout                  |
 | [Turmas](turmas.md)                     | Frequência, notas, arquivos, aulas, notícias, plano      |
+| [Atividades e prazos](atividades.md)    | Provas, tarefas e enquetes do SIGAA e do Campus Virtual  |
 | [Docentes](docentes.md)                 | Busca pública de docentes                                |
 | [Erros](erros.md)                       | Hierarquia de erros e como tratá-los                     |
 | [Referência da API](referencia-api.md)  | Todos os membros públicos                                |
