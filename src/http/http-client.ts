@@ -14,6 +14,8 @@ export interface HttpClientOptions {
   retries: number;
   retryDelayMs: number;
   userAgent: string;
+  /** Codificação dos formulários enviados. Padrão: `iso-8859-1` (SIGAA); o Moodle espera `utf-8`. */
+  formCharset?: 'iso-8859-1' | 'utf-8';
 }
 
 export interface HttpResponse {
@@ -44,7 +46,9 @@ const isTimeout = (error: unknown): boolean =>
   error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
 
 function decode(bytes: Uint8Array, contentType: string | null): string {
-  const charset = /charset=["']?([\w-]+)/i.exec(contentType ?? '')?.[1] ?? 'iso-8859-1';
+  // JSON é sempre UTF-8 (RFC 8259); o Moodle o envia sem `charset`.
+  const fallback = /json/i.test(contentType ?? '') ? 'utf-8' : 'iso-8859-1';
+  const charset = /charset=["']?([\w-]+)/i.exec(contentType ?? '')?.[1] ?? fallback;
   try {
     return new TextDecoder(charset).decode(bytes);
   } catch {
@@ -153,7 +157,10 @@ export class HttpClient {
       let body: string | undefined;
       if (method === 'POST') {
         headers['content-type'] = 'application/x-www-form-urlencoded';
-        body = encodeForm(fields ?? []);
+        body =
+          this.options.formCharset === 'utf-8'
+            ? new URLSearchParams((fields ?? []) as [string, string][]).toString()
+            : encodeForm(fields ?? []);
       }
       const controller = new AbortController();
       const timer = setTimeout(() => {

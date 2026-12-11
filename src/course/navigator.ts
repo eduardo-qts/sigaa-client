@@ -15,7 +15,11 @@ export const MENU = {
   news: 'Notícias',
   absences: 'Frequência',
   grades: 'Ver Notas',
-  files: 'Arquivos'
+  files: 'Arquivos',
+  exams: 'Avaliações',
+  tasks: 'Tarefas',
+  quizzes: 'Questionários',
+  polls: 'Enquetes'
 } as const;
 
 export type MenuLabel = (typeof MENU)[keyof typeof MENU];

@@ -44,10 +44,13 @@ export class NotAuthenticatedError extends SigaaError {
   }
 }
 
-/** O SIGAA encerrou a sessão (inatividade, logout em outro lugar). Faça login novamente. */
+/** O sistema encerrou a sessão (inatividade, logout em outro lugar, token revogado). Faça login novamente. */
 export class SessionExpiredError extends SigaaError {
-  constructor(options?: SigaaErrorOptions) {
-    super('SESSION_EXPIRED', 'A sessão do SIGAA expirou. Faça login novamente.', options);
+  constructor(
+    options?: SigaaErrorOptions,
+    message = 'A sessão do SIGAA expirou. Faça login novamente.'
+  ) {
+    super('SESSION_EXPIRED', message, options);
   }
 }
 

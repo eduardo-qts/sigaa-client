@@ -3,13 +3,19 @@
 ## Camadas
 
 ```
-SigaaClient ── Course / CourseFile / NewsItem      API pública
+SigaaClient ── Course / CourseFile / NewsItem      API pública (SIGAA, HTML)
      │
      ├─ CourseNavigator   navegação da turma virtual (cache da página atual)
      ├─ parsers/*         HTML → dados (funções puras)
      ├─ Session           autenticação, fila serial, erros tipados
      ├─ jsf/form          links jsfcljs e formulários
      └─ http/*            HttpClient, CookieJar, form-encoding
+
+CampusVirtualClient                                 API pública (Moodle, REST/JSON)
+     ├─ campus/tls        fetch com a cadeia TLS completa
+     └─ http/*            o mesmo HttpClient (formulários em UTF-8)
+
+activities                formato comum das atividades das duas fontes
 ```
 
 | Camada               | Responsabilidade                                                                  |
@@ -21,6 +27,9 @@ SigaaClient ── Course / CourseFile / NewsItem      API pública
 | `session`            | Detecta sessão expirada/erros, serializa a navegação                              |
 | `course/navigator`   | Entra na turma, clica no menu, valida que a turma aberta é a pedida               |
 | `parsers/*`          | Funções puras `Page → dados`, testáveis com HTML sintético                        |
+| `activities`         | Formato comum `Activity`, ordenação e falhas das duas fontes                      |
+| `campus/client`      | Campus Virtual: semestre, token do app Moodle, chamadas REST e conversão          |
+| `campus/tls`         | `fetch` sobre `node:https` com a intermediária que o servidor não envia           |
 
 ## Por que a navegação é serializada
 
@@ -46,6 +55,8 @@ vier a turma errada, descarta o cache e tenta uma vez de novo.
 - **Erros tipados** sem credenciais, cookies ou conteúdo de página.
 - **Privacidade**: o "usuário" (CPF) de participantes é descartado no parser.
 - **Parsers tolerantes**: colunas por rótulo (sem índices fixos) e ausência de dados vira lista vazia, não erro.
+- **Campus Virtual pela API, não pelo HTML**: o Moodle tem a API oficial do app, estável e em JSON. O cliente reaproveita `HttpClient` (formulário em UTF-8) e os mesmos erros tipados.
+- **Datas de atividades com fuso**: ISO com deslocamento de `America/Sao_Paulo`, calculado por `Intl`, para que o instante não dependa do fuso da máquina que roda os alertas.
 
 ## Fluxo de uma chamada
 

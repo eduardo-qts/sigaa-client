@@ -109,7 +109,11 @@ export const MENU_KEYS = {
   Notícias: 'k4',
   Frequência: 'k5',
   'Ver Notas': 'k6',
-  Arquivos: 'k7'
+  Arquivos: 'k7',
+  Avaliações: 'k8',
+  Tarefas: 'k9',
+  Questionários: 'k10',
+  Enquetes: 'k11'
 } as const;
 
 /** Página de uma turma virtual: cabeçalho com o código + menu lateral + corpo da seção. */
@@ -266,3 +270,86 @@ export const teacherResultsPage = (): string =>
  <span class="pagina"><a href="/sigaa/public/docente/portal.jsf?siape=1">ver página pública</a></span></td></tr>
 <tr class="linhaImpar topo"><td class="foto"><img src="/sigaa/img/no_picture.png"/></td><td><br/>
  <span class="nome">DOCENTE DOIS</span><span class="departamento">DEPARTAMENTO B</span></td></tr></tbody></table>`);
+
+/** Seção vazia do grupo "Atividades": as quatro usam o mesmo padrão. */
+export const emptyActivitiesBody = (legend: string): string =>
+  `<fieldset><legend>${legend}</legend><p class="empty-listing">Nenhum item foi encontrado</p></fieldset>`;
+
+const stripe = (i: number): string => (i % 2 ? 'odd' : 'even');
+
+/** "Avaliações": data, hora em texto livre e descrição; o id vem no link "Visualizar". */
+export const examsBody = (exams: { date: string; time: string; title: string; id?: string }[]) =>
+  exams.length === 0
+    ? emptyActivitiesBody('Datas de Avaliações')
+    : `<fieldset><legend>Datas de Avaliações</legend>
+<div class="infoAltRem"><img src="/sigaa/img/view.gif" />: Visualizar</div>
+<table class="listing"><thead><tr><th>Data</th><th>Hora</th><th>Descrição</th><th></th></tr></thead><tbody>
+${exams
+  .map(
+    (e, i) =>
+      `<tr class="${stripe(i)}"><td class="first width75">${e.date}</td><td class="width120">${e.time}</td><td>${e.title}</td><td class="icon">${e.id ? `<a href="#" title="Visualizar" onclick="${jsf('formAva', { 'formAva:ver': 'formAva:ver', id: e.id })}"><img src="/sigaa/img/view.gif" /></a>` : ''}</td></tr>`
+  )
+  .join('\n')}
+</tbody></table></fieldset>`;
+
+export interface TaskSpec {
+  title: string;
+  period: string;
+  description: string;
+  id: string;
+  /** Link "Enviar tarefa" (some depois do envio, salvo se o reenvio for permitido). */
+  canSend: boolean;
+  /** Link "Visualizar Tarefa Enviada/Corrigida" (só existe depois do envio). */
+  sent: boolean;
+  attachment?: boolean;
+}
+
+const taskLink = (title: string, id: string, action: string): string =>
+  `<a href="#" title="${title}" onclick="${jsf('formAva', { [`formAva:${action}`]: `formAva:${action}`, id })}"><img src="/sigaa/img/${action}.png" /></a>`;
+
+/** "Tarefas": duas linhas por tarefa (dados e, abaixo, a descrição), dentro de "Tarefas Individuais". */
+export const tasksBody = (tasks: TaskSpec[]) =>
+  tasks.length === 0
+    ? emptyActivitiesBody('Tarefas')
+    : `<fieldset><legend>Tarefas</legend>
+<div class="infoAltRem"><img src="/sigaa/img/enviar.png" />: Enviar tarefa</div>
+<table class="tarefas"><tbody><tr><td><fieldset><legend>Tarefas Individuais</legend>
+<table class="listing"><thead><tr><th></th><th><p>Título</p></th><th>Período de Entrega</th><th><p class="paraf">Possui Nota</p></th><th><p class="paraf">Envios</p></th><th></th><th></th></tr></thead><tbody>
+${tasks
+  .map(
+    (t, i) => `<tr class="${stripe(i)}"><td class="icon" rowspan="2"></td><td class="first">${t.title}</td><td rowspan="2">${t.period}</td><td rowspan="2">Não</td><td rowspan="2">${t.sent ? 1 : 0}</td><td class="icon" rowspan="2">${t.canSend ? taskLink('Enviar tarefa', t.id, 'enviar') : ''}</td><td class="icon" rowspan="2">${t.sent ? taskLink('Visualizar Tarefa Enviada/Corrigida', t.id, 'ver') : ''}</td></tr>
+<tr class="${stripe(i)}"><td class="first">${t.description}${t.attachment ? '<a href="/sigaa/verProducao?idProducao=1&amp;key=x">Baixar arquivo</a>' : ''}</td></tr>`
+  )
+  .join('\n')}
+</tbody></table></fieldset></td></tr></tbody></table></fieldset>`;
+
+/** "Questionários": sem exemplo real na UFSJ; colunas título, início e fim. */
+export const quizzesBody = (quizzes: { title: string; start: string; end: string; id: string }[]) =>
+  quizzes.length === 0
+    ? emptyActivitiesBody('Questionários')
+    : `<fieldset><legend>Questionários</legend>
+<table class="listing"><thead><tr><th>Título</th><th>Início</th><th>Fim</th><th></th></tr></thead><tbody>
+${quizzes
+  .map(
+    (q, i) =>
+      `<tr class="${stripe(i)}"><td class="first">${q.title}</td><td>${q.start}</td><td>${q.end}</td><td class="icon">${taskLink('Responder', q.id, 'responder')}</td></tr>`
+  )
+  .join('\n')}
+</tbody></table></fieldset>`;
+
+/** "Enquetes": "Criado por" traz o usuário (CPF) do docente, que a biblioteca descarta. */
+export const pollsBody = (
+  polls: { question: string; author: string; createdAt: string; deadline: string; id: string }[]
+) =>
+  polls.length === 0
+    ? emptyActivitiesBody('Enquetes')
+    : `<fieldset><legend>Enquetes</legend>
+<div class="infoAltRem"><img src="/sigaa/img/accept.png" />: Votar</div>
+<table class="listing"><thead><tr><th>Pergunta</th><th>Criado por</th><th>Criado em</th><th>Prazo para Votação</th><th></th><th></th><th></th></tr></thead><tbody>
+${polls
+  .map(
+    (p, i) =>
+      `<tr class="${stripe(i)}"><td class="first">${p.question}</td><td class="width90">${p.author}</td><td class="width90">${p.createdAt}</td><td class="width90">${p.deadline}</td><td class="icon"><img src="/sigaa/img/delete.png" title="Enquete Encerrada" /></td><td class="icon"><a href="#" onclick="${jsf('formAva', { 'formAva:ver': 'formAva:ver', id: p.id })}"><img src="/sigaa/img/view.gif" title="Visualizar" /></a></td></tr>`
+  )
+  .join('\n')}
+</tbody></table></fieldset>`;
