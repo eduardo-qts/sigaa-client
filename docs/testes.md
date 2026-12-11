@@ -50,3 +50,9 @@ Rode com pouca frequência, só com a sua conta, e nunca em CI público. Nada é
 pnpm audit         # todas as dependências, falha a partir de "moderate"
 pnpm audit:prod    # só produção
 ```
+
+Alertas sem correção compatível e já revisados ficam em `pnpm-workspace.yaml`
+(`auditConfig.ignoreGhsas`), cada um com o motivo. Hoje são os do `css-what`, que vem do
+cheerio e não é explorável com os seletores fixos da biblioteca, e os do `minimatch`, usado
+só por ferramentas de desenvolvimento. Remova a exceção assim que houver versão corrigida
+compatível.

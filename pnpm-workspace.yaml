@@ -3,3 +3,16 @@ allowBuilds:
   core-js: false
 overrides:
   esbuild: ^0.28.1
+auditConfig:
+  # Alertas sem correção compatível, revisados. Remover cada um quando houver correção.
+  ignoreGhsas:
+    # css-what (produção: cheerio > cheerio-select e css-select): a correção está na
+    # 8.1.0, que o cheerio ainda não aceita. Os alertas exigem seletores CSS não
+    # confiáveis; a biblioteca só usa seletores fixos.
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff
+    # minimatch (só desenvolvimento: eslint, typescript-eslint e typedoc exigem a 10,
+    # sem versão corrigida; o typedoc quebra com a 11). Os padrões vêm do próprio projeto.
+    - GHSA-g3hv-75wg-m249
+    - GHSA-c859-jr93-m5j4
