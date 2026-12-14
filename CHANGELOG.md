@@ -2,7 +2,7 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento semântico.
 
-## [Não publicado]
+## [1.1.0] - 2026-12-14
 
 ### Adicionado
 
